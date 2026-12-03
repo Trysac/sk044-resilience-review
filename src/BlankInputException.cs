@@ -1,5 +1,3 @@
-using System;
-
 namespace Trysac.ResilienceReview;
 
 /// <summary>The input text was empty or contained only whitespace.</summary>

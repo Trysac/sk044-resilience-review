@@ -1,6 +1,3 @@
-using System;
-using Polly;
-
 namespace SampleApp;
 
 public class SingleBoundaryService

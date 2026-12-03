@@ -1,6 +1,3 @@
-using System;
-using Polly;
-
 namespace SampleApp;
 
 public static class Policies

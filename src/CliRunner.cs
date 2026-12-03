@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-
 namespace Trysac.ResilienceReview;
 
 /// <summary>
@@ -70,7 +66,7 @@ public static class CliRunner
                     return 2;
                 }
             }
-            else if (arg.StartsWith("-", StringComparison.Ordinal))
+            else if (arg.StartsWith('-'))
             {
                 stderr.Write($"Error: unknown flag '{arg}'.\n");
                 return 2;

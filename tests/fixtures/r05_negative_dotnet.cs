@@ -1,7 +1,3 @@
-using System;
-using System.Threading;
-using Polly;
-
 namespace SampleApp;
 
 public class BoundedRetryWorker

@@ -1,5 +1,3 @@
-using System.Net.Http;
-
 namespace SampleApp;
 
 public class CatalogClient
