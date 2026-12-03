@@ -1,26 +1,28 @@
+using System;
+
 namespace Trysac.ResilienceReview;
 
-/// <summary>The input is empty or holds only whitespace.</summary>
-public sealed class BlankInputException : ArgumentException
+/// <summary>The input text was empty or contained only whitespace.</summary>
+public sealed class BlankInputException : ResilienceReviewException
 {
-    /// <summary>Creates the exception with the message <c>input is blank</c>.</summary>
+    /// <summary>Creates the exception with its default message.</summary>
     public BlankInputException()
-        : base("input is blank")
+        : base("ERR_BLANK_INPUT", "input is blank")
     {
     }
 
-    /// <summary>Creates the exception with a message.</summary>
-    /// <param name="message">The message.</param>
+    /// <summary>Creates the exception with a custom message.</summary>
+    /// <param name="message">The error message.</param>
     public BlankInputException(string message)
-        : base(message)
+        : base("ERR_BLANK_INPUT", message)
     {
     }
 
-    /// <summary>Creates the exception with a message and the exception that caused it.</summary>
-    /// <param name="message">The message.</param>
-    /// <param name="innerException">The cause.</param>
+    /// <summary>Creates the exception with a custom message and inner cause.</summary>
+    /// <param name="message">The error message.</param>
+    /// <param name="innerException">The underlying cause.</param>
     public BlankInputException(string message, Exception innerException)
-        : base(message, innerException)
+        : base("ERR_BLANK_INPUT", message, innerException)
     {
     }
 }

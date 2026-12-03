@@ -1,31 +1,12 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`Trysac.ResilienceReview` is a small, dependency-free .NET library: Audit remote-call resilience in .NET, Java and Go: timeouts, retries with backoff and jitter, circuit breakers, bulkheads, retry amplification and idempotency of retried calls
+`Trysac.ResilienceReview` is a deterministic static analyzer and CLI for auditing remote-call resilience in `.cs`, `.java`, `.kt`, and `.go` source files.
 
-## Shape
+## Components
 
-```text
-caller code --> namespace Trysac.ResilienceReview (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
-```
-
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+1. **`ResilienceAnalyzer` (`src/ResilienceAnalyzer.cs`)**: Pure, side-effect-free inspection engine implementing rules `SK044-R01` through `SK044-R08`, cross-layer retry amplification estimation, and input size/depth guards.
+2. **`ReportFormatter` (`src/ReportFormatter.cs`)**: Deterministic serializer producing byte-identical JSON and Markdown reports with LF line endings.
+3. **`CliRunner` (`src/CliRunner.cs`)**: Parses `check <path> [--lang auto|dotnet|java|go] [--format json|md]` and maps results to exit codes `0`, `1`, and `2`.
+4. **Lite Skill (`skill/resilience-review/`)**: Zero-dependency POSIX `sh`/`awk` scripts and policy tables for `SK044-R01` and `SK044-R02`.

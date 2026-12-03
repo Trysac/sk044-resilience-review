@@ -1,45 +1,53 @@
 # resilience-review
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk044-resilience-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk044-resilience-review/actions/workflows/ci.yml)
-
-Audit remote-call resilience in .NET, Java and Go: timeouts, retries with backoff and jitter, circuit breakers, bulkheads, retry amplification and idempotency of retried calls
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Audit remote-call resilience in .NET, Java and Go: timeouts, retries with backoff and jitter, circuit breakers, bulkheads, retry amplification and idempotency of retried calls.
 
 ## Install
 
-NuGet package `Trysac.ResilienceReview`. Until it is published to nuget.org, build it from a release
-tag with `dotnet pack src/Library.csproj`, then reference the package:
-
-```xml
-<PackageReference Include="Trysac.ResilienceReview" Version="0.1.0" />
+```bash
+dotnet add package Trysac.ResilienceReview
 ```
 
-Requires .NET 10 or newer. No dependencies outside the base class library.
+Or run the Lite POSIX scanner directly without compiling:
+
+```bash
+sh skill/resilience-review/scripts/scan-resilience.sh ./src
+```
 
 ## Usage
+
+```bash
+resilience-review check ./src --lang auto --format md
+```
+
+Example output:
+
+```markdown
+# Resilience Review Report
+
+- **Scanned files**: 2
+- **Findings**: 2
+- **Estimated max retry amplification**: 1x
+
+| Rule | Severity | Location | Language | Amplification | Message | Suggested Policy |
+|---|---|---|---|---|---|---|
+| SK044-R01 | error | `CatalogClient.cs:7` | dotnet | 1x | Remote HTTP client or call has no explicit timeout configured. | Set HttpClient.Timeout = TimeSpan.FromSeconds(5) or add a Polly TimeoutStrategy per attempt (e.g. 2s). |
+| SK044-R02 | error | `OrderSender.java:5` | java | 1x | Retry policy or loop lacks exponential backoff with random jitter, risking synchronized retry storms. | Use Resilience4j IntervalFunction.ofExponentialRandomBackoff(Duration.ofMillis(200), 2.0, 0.5) with maxAttempts(3). |
+```
+
+Programmatic API:
 
 ```csharp
 using Trysac.ResilienceReview;
 
-// Normalize trims surrounding whitespace and lower-cases the text.
-var name = Text.Normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.Normalize("   "); // throws BlankInputException ("input is blank")
+var report = ResilienceAnalyzer.AnalyzePath("./src", TargetLanguage.Auto);
+var markdown = ReportFormatter.Format(report, OutputFormat.Markdown);
 ```
 
-## Documentation
+## Exit codes
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
-
-## License
-
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+| Code | Meaning |
+|---|---|
+| `0` | Scan completed with zero resilience findings. |
+| `1` | Scan completed with one or more resilience findings (`error` severity). |
+| `2` | Usage error, invalid flag, missing path or input size limit exceeded. |
