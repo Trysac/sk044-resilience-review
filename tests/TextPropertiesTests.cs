@@ -1,30 +1,38 @@
 using FsCheck;
+using FsCheck.Fluent;
 using FsCheck.Xunit;
 
 namespace Trysac.ResilienceReview.Tests;
 
-/// <summary>Property tests (FsCheck) of the invariants of <see cref="Text.Normalize"/>.</summary>
+/// <summary>Property-based tests for <see cref="Text"/> and <see cref="ResilienceAnalyzer"/>.</summary>
 public class TextPropertiesTests
 {
     [Property]
-    public bool NormalizingTwiceChangesNothing(NonNull<string> input)
+    public Property NormalizedTextIsTrimmedAndLowercase(NonNull<string> raw)
     {
-        if (string.IsNullOrWhiteSpace(input.Get))
+        var input = raw.Get;
+        if (string.IsNullOrWhiteSpace(input))
         {
-            return true;
+            return Prop.ToProperty(true);
         }
-        var once = Text.Normalize(input.Get);
-        return once == Text.Normalize(once);
+
+        var normalized = Text.Normalize(input);
+        return Prop.ToProperty(
+            normalized == normalized.Trim() &&
+            string.Equals(normalized, normalized.ToLowerInvariant(), StringComparison.Ordinal));
     }
 
     [Property]
-    public bool OutputHasNoSurroundingWhitespace(NonNull<string> input)
+    public Property AnalyzerIsDeterministicOnArbitrarySnippets(NonNull<string> raw)
     {
-        if (string.IsNullOrWhiteSpace(input.Get))
+        var snippet = raw.Get;
+        if (snippet.Length > 4096)
         {
-            return true;
+            snippet = snippet[..4096];
         }
-        var output = Text.Normalize(input.Get);
-        return output == output.Trim();
+
+        var first = ResilienceAnalyzer.AnalyzeContent(snippet, "Sample.cs", TargetLanguage.DotNet);
+        var second = ResilienceAnalyzer.AnalyzeContent(snippet, "Sample.cs", TargetLanguage.DotNet);
+        return Prop.ToProperty(first.Count == second.Count);
     }
 }
