@@ -268,6 +268,7 @@ public static class ResilienceAnalyzer
             || content.Contains("rand.Intn", StringComparison.Ordinal)
             || content.Contains("rand.Float", StringComparison.Ordinal)
             || content.Contains("Random.Shared", StringComparison.Ordinal)
+            || content.Contains("new Random(", StringComparison.Ordinal)
             || content.Contains("ThreadLocalRandom", StringComparison.Ordinal);
 
         var hasExponential = content.Contains("Math.Pow", StringComparison.OrdinalIgnoreCase)

@@ -7,8 +7,36 @@ namespace Trysac.ResilienceReview.Tests;
 /// </summary>
 public class ResilienceReviewTests
 {
+    // C# fixtures are stored as .cs.txt so the test project does not compile them;
+    // they are staged once under their real names for the analyzer.
+    private static readonly Lazy<string> StagedFixtures = new(StageFixtures);
+
+    private static int Cli(TextWriter stdout, TextWriter stderr, params string[] args) =>
+        CliRunner.Run(args, stdout, stderr);
+
+    private static string FixturesDir => StagedFixtures.Value;
+
     private static string GetFixturePath(string fileName) =>
-        Path.Combine(AppContext.BaseDirectory, "fixtures", fileName);
+        Path.Combine(FixturesDir, fileName);
+
+    private static string StageFixtures()
+    {
+        var source = Path.Combine(AppContext.BaseDirectory, "fixtures");
+        var target = Path.Combine(Path.GetTempPath(), "resilience-review-fixtures-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source))
+        {
+            var name = Path.GetFileName(file);
+            if (name.EndsWith(".txt", StringComparison.Ordinal))
+            {
+                name = name[..^4];
+            }
+
+            File.Copy(file, Path.Combine(target, name));
+        }
+
+        return target;
+    }
 
     [Theory]
     [InlineData("r01_positive_dotnet.cs", "SK044-R01", true)]
@@ -50,19 +78,19 @@ public class ResilienceReviewTests
 
         using var out0 = new StringWriter();
         using var err0 = new StringWriter();
-        var exit0 = CliRunner.Run(new[] { "check", cleanPath, "--format", "json" }, out0, err0);
+        var exit0 = Cli(out0, err0, "check", cleanPath, "--format", "json");
         Assert.Equal(0, exit0);
         Assert.Empty(err0.ToString());
 
         using var out1 = new StringWriter();
         using var err1 = new StringWriter();
-        var exit1 = CliRunner.Run(new[] { "check", dirtyPath, "--format", "md" }, out1, err1);
+        var exit1 = Cli(out1, err1, "check", dirtyPath, "--format", "md");
         Assert.Equal(1, exit1);
         Assert.Contains("SK044-R01", out1.ToString(), StringComparison.Ordinal);
 
         using var out2 = new StringWriter();
         using var err2 = new StringWriter();
-        var exit2 = CliRunner.Run(new[] { "check", "--format", "invalid" }, out2, err2);
+        var exit2 = Cli(out2, err2, "check", "--format", "invalid");
         Assert.Equal(2, exit2);
         Assert.NotEmpty(err2.ToString());
     }
@@ -70,15 +98,15 @@ public class ResilienceReviewTests
     [Fact]
     public void OutputIsByteIdenticalAcrossTwoRuns()
     {
-        var fixturesDir = Path.Combine(AppContext.BaseDirectory, "fixtures");
+        var fixturesDir = FixturesDir;
 
         using var outJson1 = new StringWriter();
         using var errJson1 = new StringWriter();
-        var code1 = CliRunner.Run(new[] { "check", fixturesDir, "--format", "json" }, outJson1, errJson1);
+        var code1 = Cli(outJson1, errJson1, "check", fixturesDir, "--format", "json");
 
         using var outJson2 = new StringWriter();
         using var errJson2 = new StringWriter();
-        var code2 = CliRunner.Run(new[] { "check", fixturesDir, "--format", "json" }, outJson2, errJson2);
+        var code2 = Cli(outJson2, errJson2, "check", fixturesDir, "--format", "json");
 
         Assert.Equal(1, code1);
         Assert.Equal(code1, code2);
@@ -86,8 +114,8 @@ public class ResilienceReviewTests
 
         using var outMd1 = new StringWriter();
         using var outMd2 = new StringWriter();
-        CliRunner.Run(new[] { "check", fixturesDir, "--format", "md" }, outMd1, errJson1);
-        CliRunner.Run(new[] { "check", fixturesDir, "--format", "md" }, outMd2, errJson2);
+        Cli(outMd1, errJson1, "check", fixturesDir, "--format", "md");
+        Cli(outMd2, errJson2, "check", fixturesDir, "--format", "md");
         Assert.Equal(outMd1.ToString(), outMd2.ToString());
     }
 
@@ -126,10 +154,10 @@ public class ResilienceReviewTests
     [InlineData("go", "SK044-R01")]
     public void CliLanguageFilterSelectsMatchingFiles(string langFlag, string ruleToVerify)
     {
-        var fixturesDir = Path.Combine(AppContext.BaseDirectory, "fixtures");
+        var fixturesDir = FixturesDir;
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
-        var code = CliRunner.Run(new[] { "check", fixturesDir, "--lang", langFlag, "--format", "json" }, stdout, stderr);
+        var code = Cli(stdout, stderr, "check", fixturesDir, "--lang", langFlag, "--format", "json");
 
         if (langFlag == "go")
         {
@@ -148,17 +176,17 @@ public class ResilienceReviewTests
     {
         using var outHelp = new StringWriter();
         using var errHelp = new StringWriter();
-        Assert.Equal(0, CliRunner.Run(new[] { "--help" }, outHelp, errHelp));
+        Assert.Equal(0, Cli(outHelp, errHelp, "--help"));
         Assert.Contains("resilience-review check <path>", outHelp.ToString(), StringComparison.Ordinal);
 
-        Assert.Equal(0, CliRunner.Run(new[] { "check", "-h" }, outHelp, errHelp));
+        Assert.Equal(0, Cli(outHelp, errHelp, "check", "-h"));
         Assert.Equal(2, CliRunner.Run(Array.Empty<string>(), outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "unknown" }, outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "check" }, outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "check", "a", "b" }, outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "check", "--unknown-flag" }, outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "check", "--lang", "rust" }, outHelp, errHelp));
-        Assert.Equal(2, CliRunner.Run(new[] { "check", "nonexistent_file.cs" }, outHelp, errHelp));
+        Assert.Equal(2, Cli(outHelp, errHelp, "unknown"));
+        Assert.Equal(2, Cli(outHelp, errHelp, "check"));
+        Assert.Equal(2, Cli(outHelp, errHelp, "check", "a", "b"));
+        Assert.Equal(2, Cli(outHelp, errHelp, "check", "--unknown-flag"));
+        Assert.Equal(2, Cli(outHelp, errHelp, "check", "--lang", "rust"));
+        Assert.Equal(2, Cli(outHelp, errHelp, "check", "nonexistent_file.cs"));
     }
 
     [Fact]

@@ -46,9 +46,9 @@ public static class ReportFormatter
     {
         var sb = new StringBuilder();
         sb.Append("# Resilience Review Report\n\n");
-        sb.Append($"- **Scanned files**: {report.ScannedFiles}\n");
-        sb.Append($"- **Findings**: {report.Findings.Count}\n");
-        sb.Append($"- **Estimated max retry amplification**: {report.EstimatedMaxAmplification}x\n\n");
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"- **Scanned files**: {report.ScannedFiles}\n");
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"- **Findings**: {report.Findings.Count}\n");
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"- **Estimated max retry amplification**: {report.EstimatedMaxAmplification}x\n\n");
 
         if (report.Findings.Count == 0)
         {

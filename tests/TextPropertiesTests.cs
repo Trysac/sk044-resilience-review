@@ -19,7 +19,7 @@ public class TextPropertiesTests
         var normalized = Text.Normalize(input);
         return Prop.ToProperty(
             normalized == normalized.Trim() &&
-            normalized == normalized.ToLowerInvariant());
+            string.Equals(normalized, normalized.ToLowerInvariant(), StringComparison.Ordinal));
     }
 
     [Property]
