@@ -1,6 +1,8 @@
 ---
 name: resilience-review
 description: "Audit remote-call resilience in .NET, Java and Go: timeouts, retries with backoff and jitter, circuit breakers, bulkheads, retry amplification and idempotency of retried calls."
+metadata:
+  version: "1.0.0"
 ---
 
 # Resilience Review (Lite Skill)
@@ -12,6 +14,14 @@ Activate this skill when the user asks to:
 - Inspect `HttpClient`, `RestTemplate`, `WebClient`, or `http.Client` calls lacking explicit timeouts.
 - Audit Polly, Resilience4j, or manual retry loops for missing backoff and jitter.
 - Evaluate nested retries and retry amplification across service boundaries.
+
+## When NOT to use
+
+- Idempotency of message consumers and outbox delivery: use outbox-idempotency.
+- In-process concurrency bugs: use concurrency-review.
+- Error type design and wrapping: use error-handling-review.
+- Chaos testing or load testing a live system: the audit is static.
+- Languages other than .NET, Java and Go: the rules do not cover them.
 
 ## Agent Workflow
 
